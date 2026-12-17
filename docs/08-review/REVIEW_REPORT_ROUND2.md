@@ -63,3 +63,36 @@ B1/B3 的修复是实质性的——作品从"假 demo"变成了"真 app + 沙�
 - 代码与部署层面：**过关**（72/100，初筛 PASS）。
 - 提交层面：**Conditional Pass**——须满足 C1（视频）后才构成完整可提交作品。
 - Abu 侧继续完成 C3 + 剩余 SDLC 文档；C1/C2 交接宿主。
+
+---
+
+## 6. 事后修订（2026-12-17 17:xx，真机验证后追加）
+
+> 本节是对 Round 2 评审结论的**事后更正**。Round 2 基于代码静态审查给出 B1「真实 Jira 接入已修复」，
+> 并在 C2 中假设「建测试 issue 即可演示」。真机实测推翻了 B1 的静态结论。
+
+### 6.1 B1 静态结论被推翻 → 真机修复
+
+- **发现**：按 C2 在 demo 站建 `ENGS-30` + 2 条 "is blocked by" 链接后，BlastRadius 面板仍显示
+  `No dependency data for ENGS-30`；而 REST API 直接查证链接数据完全正确。
+- **根因（两个叠加 bug）**：
+  1. `@forge/api` v8 强制要求 `requestJira` 路径用 `route` 标签模板构造，旧代码用字符串拼接 → 抛异常被 catch 吞掉。
+  2. 加 `resolveApi()` 兼容层时把 `forgeApi.asUser()` 误改成模块对象、**丢了 `.asUser()`** → 未认证调用返回非 200。
+- **修复**：v3.10.0 已加 `jiraPath`（route 兼容层）+ 两处补回 `.asUser()`；单元测试 22/22、lint 零问题。
+- **真机验证**：ENGS-30 面板显示 **88/100 GO，2 dependents，`Data source: live Jira issues`**。
+  → **B1 从「代码层面修复」升级为「运行时验证通过」。**
+
+### 6.2 C2 完成
+
+- C2（demo 站测试数据）已由 Agent 在宿主已登录的内置浏览器中完成：新建 ENGS-30 + 2 条跨项目链接。
+- 采用复用现成 ENGS 项目的等价简化路径，未新建 DEMO 项目、未碰他人数据、未触发隔离铁律。
+- 详见 `docs/07-delivery/DEMO_DATA_SETUP.md` §6。
+
+### 6.3 对总分的净影响
+
+| 维度 | Round 2 | 修订后 | 依据 |
+|---|---|---|---|
+| Technical | 15/20 | **17/20** | B1 真机验证通过，live 路径可用性从推断变为实测 |
+| 其余维度 | 不变 | 不变 | — |
+
+**修订后合计 ≈ 74/100**（仍为 Conditional Pass，C1 视频仍是提交硬门槛）。

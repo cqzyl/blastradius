@@ -12,19 +12,55 @@
  */
 
 let forgeApi = null;
+let routeTag = null;
+let lastFetchError = null;
 try {
   // eslint-disable-next-line global-require
   forgeApi = require('@forge/api');
+  // `route` is a named export of @forge/api (required by requestJira since v8).
+  routeTag = forgeApi && forgeApi.route ? forgeApi.route
+    : (forgeApi && forgeApi.default && forgeApi.default.route ? forgeApi.default.route : null);
 } catch (err) {
   forgeApi = null; // offline test environment
 }
 
 /**
+ * requestJira requires paths built with the `route` tagged template.
+ * In offline tests @forge/api is absent, so fall back to a plain encoder that
+ * produces the equivalent path string (unit tests never call the real network).
+ */
+function jiraPath(strings) {
+  const values = Array.prototype.slice.call(arguments, 1);
+  if (typeof routeTag === 'function') return routeTag.apply(null, arguments);
+  let out = '';
+  for (let i = 0; i < strings.length; i += 1) {
+    out += strings[i];
+    if (i < values.length) out += encodeURIComponent(String(values[i]));
+  }
+  return out;
+}
+
+/**
+ * Resolve the underlying @forge/api object across CJS/ESM interop shapes.
+ * Bundlers may expose asUser() at top level, under .default, or under .api.
+ */
+function resolveApi() {
+  if (!forgeApi) return null;
+  if (typeof forgeApi.asUser === 'function') return forgeApi;
+  if (forgeApi.default && typeof forgeApi.default.asUser === 'function') return forgeApi.default;
+  if (forgeApi.api && typeof forgeApi.api.asUser === 'function') return forgeApi.api;
+  if (forgeApi.api && forgeApi.api.default && typeof forgeApi.api.default.asUser === 'function') {
+    return forgeApi.api.default;
+  }
+  return null;
+}
+
+/**
  * True when the Forge runtime API is available.
- * Modern @forge/api exports asUser()/requestJira() at top level (no `.api` wrapper).
+ * Accepts top-level, .default and .api export shapes.
  */
 function isAvailable() {
-  return !!(forgeApi && typeof forgeApi.asUser === 'function');
+  return !!resolveApi();
 }
 
 /**
@@ -41,12 +77,17 @@ function isAvailable() {
 async function fetchIssueGraph(issueKey) {
   if (!isAvailable() || !issueKey) return null;
   const key = String(issueKey).trim();
-  const api = forgeApi.asUser();
+  const apiModule = resolveApi();
+  if (!apiModule) return null;
+  const api = apiModule.asUser(); // CRITICAL: must use asUser(), not the module object
   try {
     const resp = await api.requestJira(
-      `/rest/api/3/issue/${encodeURIComponent(key)}?fields=summary,status,issuelinks`
+      jiraPath`/rest/api/3/issue/${key}?fields=summary,status,issuelinks`
     );
-    if (!resp || resp.status !== 200) return null;
+    if (!resp || resp.status !== 200) {
+      console.warn('BR_LIVE_FETCH_NON_200', key, resp ? resp.status : 'no-response');
+      return null;
+    }
     const issue = await resp.json();
 
     const edges = [];
@@ -69,6 +110,7 @@ async function fetchIssueGraph(issueKey) {
       });
     }
 
+    console.log('BR_LIVE_FETCH_OK', key, 'links=' + edges.length);
     // ADR / unclosed-bugs / ownership are not in the base Jira link payload.
     // Honest defaults: no ADR info => treat as present (no penalty); no owner data.
     return {
@@ -84,6 +126,8 @@ async function fetchIssueGraph(issueKey) {
     };
   } catch (err) {
     // Network / permission / not-found: let caller fall back to sandbox.
+    lastFetchError = key + ': ' + (err && err.stack ? err.stack : err && err.message ? err.message : String(err));
+    console.warn('BR_LIVE_FETCH_ERROR', key, lastFetchError);
     return null;
   }
 }
@@ -99,7 +143,9 @@ async function writeComment(issueKey, text) {
     return { ok: false, reason: 'live-api-unavailable' };
   }
   const key = String(issueKey).trim();
-  const api = forgeApi.asUser();
+  const apiModule = resolveApi();
+  if (!apiModule) return { ok: false, reason: 'live-api-unavailable' };
+  const api = apiModule.asUser(); // CRITICAL: must use asUser(), not the module object
   const body = {
     body: {
       type: 'doc',
@@ -110,7 +156,7 @@ async function writeComment(issueKey, text) {
     },
   };
   try {
-    const resp = await api.requestJira(`/rest/api/3/issue/${encodeURIComponent(key)}/comment`, {
+    const resp = await api.requestJira(jiraPath`/rest/api/3/issue/${key}/comment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

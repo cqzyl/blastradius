@@ -61,17 +61,17 @@ A Rovo agent + MCP server that turns scattered Jira links, Confluence decisions,
 
 ## 演示视频脚本（5 分钟内，宿主录制）
 
-> **录制前提**：先按 `docs/07-delivery/DEMO_DATA_SETUP.md` 在 demo 站搭好 live 演示数据
-> （项目 `DEMO`，主 issue `DEMO-1` 挂 6 条 "is blocked by" 链接 → 面板显示 64 CAUTION，
-> 底部标注 `Data source: live Jira issues`）。**关键**：demo 站不要建 PAY-412/AUTH-209/BILL-88 同名 issue，
+> **录制前提（live 数据已搭好，2026-12-17）**：demo 站 `one-atlas-wxjy.atlassian.net` 已用
+> **ENGS-30**（2 条 "is blocked by" 链接 → ENGS-28/29）搭好 live 演示，
+> 面板 v3.10.0 实测显示 **88/100 GO**，底部标注 `Data source: live Jira issues`。
+> 直接用 ENGS-30 录制即可，无需再建项目/issue。**关键**：demo 站不要建 PAY-412/AUTH-209/BILL-88 同名 issue，
 > 否则会覆盖 sandbox 场景，54/14 就演示不出来。
-> 若不建任何 issue，则只能演示 sandbox（Rovo/MCP 传 PAY-412 等），跳过 0:30–1:20 的 UI 面板段。
-> 视频口径必须 live 段只报 64、sandbox 段才报 54/14，勿混（详见 DEMO_DATA_SETUP.md §3）。
+> 视频口径：live 段报 **88 / two dependents**，sandbox 段才报 54/14，勿混（详见 DEMO_DATA_SETUP.md §3 与 §6）。
 
 | 时间 | 画面 | 旁白 |
 |---|---|---|
 | 0:00–0:30 | 标题卡 + 问题 | "Before you ship, what breaks? The answer is scattered across Jira links and ownership knowledge that walked out the door. Engineers guess — or find out in an incident." |
-| 0:30–1:20 | Jira 打开 **DEMO-1**（live）→ ••• 菜单打开 **BlastRadius 面板** → 自动分析，底部显示 `Data source: live Jira issues` | "Right inside Jira, the panel reads this issue's real links: 64 out of 100, CAUTION, six dependents — computed by deterministic code, not an LLM. The data source line confirms it's live Jira." |
+| 0:30–1:20 | Jira 打开 **ENGS-30**（live）→ ••• 菜单打开 **BlastRadius 面板** → 自动分析，底部显示 `Data source: live Jira issues` | "Right inside Jira, the panel reads this issue's real links: 88 out of 100, GO, two dependents — computed by deterministic code, not an LLM. The data source line confirms it's live Jira." |
 | 1:20–2:10 | Rovo Studio 问 sandbox 场景 "What will AUTH-209 break?" | "Same engine in Rovo, loading the built-in AUTH-209 scenario: 54 out of 100, and it flags a departed owner — the highest-signal risk. One engine, consistent answers." |
 | 2:10–3:00 | 外部 MCP 客户端（Cursor/Claude）调用 sandbox 场景 BILL-88 工具 | "The same actions are exposed over MCP. BILL-88 comes back 14 out of 100, BLOCK — no decision record, three open bugs. Four surfaces, one number." |
 | 3:00–4:00 | 面板/Rovo 中点确认 → write-back-summary → issue 出现评论 | "With explicit confirmation, the conclusion is written back as a real Jira comment. No confirmation, no write." |

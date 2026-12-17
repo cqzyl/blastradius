@@ -1,5 +1,15 @@
 # BlastRadius 部署 Runbook
 
+## ✅ v3.10.0 修复记录（2026-12-17 17:xx）——live 路径真机可用
+
+- **发现**：Round 2 静态审查认为 B1「真实 Jira 接入」已修复；真机验证发现面板读不到 ENGS-30 的链接。
+- **两个真实 bug**：①`@forge/api` v8 要求 `requestJira` 路径必须用 `route` 标签模板构造（字符串拼接会抛异常）；②加 `resolveApi()` 兼容层时丢失 `.asUser()`，用了未认证模块对象调用。
+- **修复**：`src/live.js` 加 `jiraPath`（route 兼容层），`fetchIssueGraph` 与 `writeComment` 均改回 `resolveApi().asUser()` 的 caller 调用。
+- **迭代部署**：v3.3.0 → v3.10.0（多轮 bisect 定位），最终 v3.10.0 干净版：22/22 测试通过、lint 零问题、`forge deploy --non-interactive` 成功。
+- **真机验证**：ENGS-30 面板显示 88/100 GO、2 dependents、`Data source: live Jira issues`。
+- **凭据**：本轮 token 通过 `FORGE_EMAIL`/`FORGE_API_TOKEN` 环境变量内存态传入（不落盘、不回显），CLI 在 `E:/products/mine/WorkBuddyPerson/forge-tools/node_modules/.bin/forge`。
+- **诊断手段**：dev 环境 `forge logs` 无输出（functionKey bucket 有记录但 totalLogs=0），改用把诊断信息拼进面板 message、截图读取运行时状态的方式定位。
+
 ## ✅ 实际执行结果（2026-12-17 15:2x）
 
 - **token 认证成功**：`forge login --read-token` 因凭据文件写入被环境安全策略挡，改用 `FORGE_EMAIL`/`FORGE_API_TOKEN` 环境变量（单次进程内生效、不落盘）。GraphQL 返回账号 `Abu Silicon Studio`（active）。

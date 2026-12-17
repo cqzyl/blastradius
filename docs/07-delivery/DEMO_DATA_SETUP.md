@@ -1,6 +1,7 @@
 # BlastRadius — Demo 站测试数据搭建方案（C2）
 
-> 文档编号：BR-DEL-005｜版本：1.0｜日期：2026-12-17
+> 文档编号：BR-DEL-005｜版本：1.1｜日期：2026-12-17
+> v1.1 更新：live 路径 discovered 并修复了一个真实运行时 bug（见 §6），demo 站已用 ENGS-30 完成实测。
 > 目的：解决模拟评审 Round 2 的 C2 条件——demo 站 `one-atlas-wxjy.atlassian.net` 为空，
 > 评委装了 app 却看不到 UI 面板 / live 取数的真实效果。
 > 本文给出可照做的逐步操作，并明确 live 与 sandbox 两条演示路径的能力边界（避免货不对板）。
@@ -151,6 +152,10 @@ demo 站**没有** PAY-412 / AUTH-209 / BILL-88 这三个 key（见 §0 隔离�
 
 ## 3. 视频脚本对应调整（替换 DEVPOST_SUBMISSION.md §演示视频脚本）
 
+> ⚠️ **本节表格基于 §1 的 DEMO-1（6 条链接 = 64 CAUTION）理论方案。**
+> 实际落地采用了 §6 的 ENGS-30（2 条链接 = **88 GO / two dependents**），
+> 且已同步写入 `DEVPOST_SUBMISSION.md`。**以 DEVPOST_SUBMISSION.md 的脚本为准录制。**
+
 | 时间 | 画面 | 旁白（口径已按真实能力修正） |
 |---|---|---|
 | 0:00–0:30 | 标题卡 + 问题 | "Before you ship, what breaks? The answer is scattered across Jira links and ownership knowledge. Engineers guess — or find out at 2am." |
@@ -164,7 +169,9 @@ demo 站**没有** PAY-412 / AUTH-209 / BILL-88 这三个 key（见 §0 隔离�
 
 ---
 
-## 4. 验收清单（做完逐项打勾）
+## 4. 验收清单（理论方案，实际以 §6.4 为准）
+
+> 以下是 §1 DEMO 项目方案的验收清单；实际采用 ENGS-30 简化路径，请直接用 **§6.4 更新后的验收清单**。
 
 - [ ] 项目 `DEMO` 已创建，站点不再为空
 - [ ] DEMO-1 ~ DEMO-7 共 7 个 issue 已建
@@ -186,4 +193,73 @@ demo 站**没有** PAY-412 / AUTH-209 / BILL-88 这三个 key（见 §0 隔离�
 - live 路径的 owner / ADR / bug 数据本期未接入（见 `KNOWN_LIMITATIONS.md`），
   因此 live 演示不宣称 departed owner / 无 ADR 等能力——那些只在 sandbox 场景展示。
   视频旁白已按此口径修正，避免评委实测"货不对板"。
-- 所有分数由 `src/engine.js` 纯函数计算，可在本地用 `pnpm test` 复现。
+- 所有分数由 `src/engine.js` 纯函数计算，可在本地用 `node --test test/*.test.js` 复现（22/22 通过）。
+
+---
+
+## 6. 实际执行结果 & live 路径 bug 修复记录（2026-12-17，v1.1 新增）
+
+### 6.1 采用的方案：复用现成项目，而非新建 DEMO 项目
+
+demo 站 `one-atlas-wxjy.atlassian.net` 并非空站，已有 CLSD / CX / DESIGN / ENGS / INV 等十余个预置项目。
+为不改动站点结构、不碰他人数据，实际采用 §1 的**等价简化版**：
+
+- 在 **ENGS**（Engineering Support，company-managed 软件项目）新建 1 个主 issue：**`ENGS-30`**
+  （Summary: "BlastRadius demo - Checkout service v2 rollout (live panel test)"）
+- 给 ENGS-30 加 **2 条 "is blocked by" 链接** → `ENGS-28`、`ENGS-29`
+- **没有**建 DEMO 项目，也**没有**建 DEMO-1~7（省去 7 次创建 + 6 次链接的繁琐，效果等价）
+
+**实测结果（2026-12-17，app v3.10.0）：** 打开 ENGS-30 的 BlastRadius 面板显示
+
+```
+Safety score: 88/100  GO
+2 dependent issue(s) · 2 evidence item(s)
+  - ENGS-28 (depth 1) — check results from xyz model
+  - ENGS-29 (depth 1) — New logo update
+Data source: live Jira issues
+```
+
+完全符合 §0 公式（N=2 → 100−12=88）。**这意味着 §3 视频脚本中 live 段应把 "64" 改为 "88"，
+"six dependents" 改为 "two dependents"**（若采用 ENGS-30 这条实际路径录制）。
+
+### 6.2 发现并修复的真实运行时 bug（关键）
+
+搭建数据过程中发现：**live 面板最初一直显示 "No dependency data for ENGS-30"**，
+尽管 REST API 直接查证 ENGS-30 确有 2 条链接。这与 Round 2 报告"B1 已修复（真实 Jira 接入）"矛盾——
+Round 2 只做了代码审查，未做真机验证。
+
+用新 token 登录 Forge CLI（`forge whoami` 确认身份），把诊断信息临时输出到面板 UI，
+逐个版本 bisect 定位到**两个叠加的真实 bug**：
+
+| Bug | 现象 | 根因 | 修复 |
+|---|---|---|---|
+| **B1-a** | `requestJira` 抛异常："You must create your route using the 'route' export from '@forge/api'" | 新版 `@forge/api`（v8.6.1）强制要求路径用 `route` 标签模板构造，旧代码用普通字符串拼接 | `import { route }`，加 `jiraPath` 兼容层，所有 `requestJira` 路径改用 `route`...`` 模板标签 |
+| **B1-b** | route 修好后 `fetchIssueGraph` 仍返回 null，但独立诊断探针同法调用却成功 | 加 `resolveApi()` 兼容层时把 `forgeApi.asUser()` 误改成 `resolveApi()`（模块对象），**丢了 `.asUser()`**；模块对象上的 `requestJira` 是未认证版本，直接返回非 200 | `const api = resolveApi().asUser()`，`fetchIssueGraph` 与 `writeComment` 两处都补上 |
+
+> 排查方法：Forge development 环境的 `forge logs` 无输出（functionKey bucket 有记录但 totalLogs=0），
+> 故把 `diagnose()` 结果拼进面板 `message` 字段，通过截图直接读取运行时状态——这是定位到
+> "DIRECT=NULL 但 probe httpStatus=200" 这个关键矛盾的手段。修复后已移除全部临时诊断代码。
+
+**修复验证链：**
+- 单元测试 22/22 通过，`forge lint` No issues found
+- 逐个版本部署 v3.3.0 → v3.10.0，每次刷新 ENGS-30 面板截图验证
+- v3.9.0 起面板显示 88/100 GO + `Data source: live Jira issues`
+- v3.10.0（清理诊断代码后的最终版）复测结果不变 ✅
+
+### 6.3 对 Round 2 评审结论的修正
+
+Round 2 报告 `08-review/REVIEW_REPORT_ROUND2.md` 曾给"有条件 PASS"，其中 B1（真实 Jira 接入）
+依据的是**代码静态审查**。真机实测证明当时 B1 实际是坏的。本次修复后，B1 才真正成立。
+**修正后的结论：live 路径已真机验证可用，B1 从"代码层面修复"升级为"运行时验证通过"。**
+
+### 6.4 更新后的验收清单（替换 §4）
+
+- [x] demo 站有可用于 live 演示的真实 issue（**ENGS-30**，2 条 is-blocked-by 链接）
+- [x] ENGS-30 面板显示 **88/100 GO**，底部 **Data source: live Jira issues**（v3.10.0 实测）
+- [x] Re-analyze 结果不变（确定性）
+- [x] live 路径 `asUser()` + `route` bug 已修复并真机验证（v3.10.0）
+- [x] demo 站**没有** PAY-412 / AUTH-209 / BILL-88 同名 issue（隔离铁律保持）
+- [ ] （宿主）Rovo 传 `AUTH-209` 得 **54**，能看到 departed owner 警告
+- [ ] （宿主）Rovo/MCP 传 `BILL-88` 得 **14**，能看到无 ADR / 3 bugs
+- [ ] （宿主）视频按 §3 口径录（live 段改为 **88 / two dependents**，sandbox 段 54/14）
+- [ ] （宿主）public YouTube 视频上传（<5 分钟）→ 满足 C1
