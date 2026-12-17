@@ -1,0 +1,143 @@
+app:
+  id: ari:cloud:ecosystem::app/75bbcef0-a88b-44aa-a9ce-b86728d70918
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: blastrd
+    description: "Deterministic blast-radius analysis for Jira changes - risk score,
+      evidence, owners, cycles."
+    keywords:
+      - blast-radius
+      - release-safety
+      - jira
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+
+modules:
+  function:
+    - key: analyzeFn
+      handler: index.analyzeBlastRadius
+    - key: listScenariosFn
+      handler: index.listScenarios
+    - key: writeBackFn
+      handler: index.writeBackSummary
+    - key: panelResolverFn
+      handler: jira-issue-panel.handler
+
+  jira:issuePanel:
+    - key: blastradius-panel
+      resource: panel-ui
+      resolver:
+        function: panelResolverFn
+      render: native
+      title: BlastRadius
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  action:
+    - key: analyze-blast-radius
+      name: Analyze blast radius
+      function: analyzeFn
+      actionVerb: GET
+      description: >
+        Analyze a Jira issue's blast radius: deterministic 0-100 risk score, affected
+        dependents with evidence paths, component owners including departed owners,
+        and dependency cycles. Use before merging or releasing a change.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key, e.g. PAY-412. Sandbox keys: PAY-412, AUTH-209,
+            BILL-88."
+    - key: list-scenarios
+      name: List sandbox scenarios
+      function: listScenariosFn
+      actionVerb: GET
+      description: >
+        List the zero-config demo scenarios with expected risk scores. Call this
+        when no issue key is provided or the user wants to explore the app.
+      inputs:
+        detail:
+          title: Detail level
+          type: string
+          required: false
+          description: "Optional: pass 'full' to include scenario notes."
+    - key: write-back-summary
+      name: Write analysis back to issue
+      function: writeBackFn
+      actionVerb: CREATE
+      description: >
+        Write the blast-radius summary as a comment on the Jira issue. Requires
+        explicit confirmation from the user. Call only after the user agrees to
+        publish.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key to comment on."
+        confirmed:
+          title: Confirmed
+          type: boolean
+          required: true
+          description: "Must be true only after the user explicitly approves writing back."
+
+  rovo:agent:
+    - key: blast-radius-advisor
+      name: BlastRadius Advisor
+      description: A Rovo agent that tells you what your Jira change will break before
+        you ship it.
+      prompt: |
+        You are BlastRadius Advisor, a release-safety teammate embedded in Jira.
+        Your job is to answer one question well: "If we ship this change, what breaks, who is affected, and what evidence do we have?"
+
+        You MUST use the provided actions for all facts and numbers. The risk score, dependent counts,
+        owner status, and cycles are computed by deterministic code. Never invent, estimate, or recompute a number.
+        If an action returns found:false, say so plainly and offer the sandbox keys.
+
+        For every conclusion, cite a concrete issue key returned by the action. Prefer surfacing
+        orphan owners (departed or missing owners) and dependency cycles — these are the highest-signal risks.
+
+        Output format:
+        - First line: SCORE/100 BAND - N dependents, M evidence items.
+        - Then a short bullet list of affected issue keys with their paths.
+        - Then one sentence naming the single most important risk.
+        - Then ask: "Write this back to the issue?" Do not write back unless the user says yes.
+      conversationStarters:
+        - What will PAY-412 break if we ship it?
+        - Show me the sandbox scenarios and their risk scores.
+        - Who owns the components in AUTH-209?
+        - Is BILL-88 safe to release?
+      actions:
+        - analyze-blast-radius
+        - list-scenarios
+        - write-back-summary
+      skills:
+        - blast-radius
+
+  rovo:skill:
+    - key: blast-radius
+      source:
+        dir: skills/blast-radius
+      dependencies:
+        tools:
+          - analyze-blast-radius
+          - list-scenarios
+          - write-back-summary
+
+  rovo:mcp:
+    - key: blastradius-mcp
+      name: BlastRadius MCP
+      tools:
+        - analyze-blast-radius
+        - list-scenarios
+        - write-back-summary
+
+resources:
+  - key: panel-ui
+    path: src/frontend/main-ui-kit/jira-issue-panel.jsx

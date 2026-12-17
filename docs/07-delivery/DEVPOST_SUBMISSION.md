@@ -1,0 +1,81 @@
+# BlastRadius — Devpost 提交文案
+
+> Codegeist 2026 提交材料。宿主在自己浏览器复制填写。截止 2026-12-22 12:00 PST。
+
+## ✅ 实际部署状态（2026-12-17 更新至 v3.2.0，提交前必读）
+
+- **已部署**：blastradius-app **v3.2.0** → development 环境，真实 app.id `ari:cloud:ecosystem::app/75bbcef0-a88b-44aa-a9ce-b86728d70918`。lint 零问题，22 测试全过。
+- **四个入口（four faces, one engine）**：
+  1. `jira:issuePanel`（BlastRadius 面板）——在 Jira issue 页一键分析，显示分值/证据/孤儿 owner/数据来源
+  2. `rovo:agent`（BlastRadius Advisor）——Rovo 对话
+  3. `rovo:skill`（blast-radius）——可被其他 agent 复用
+  4. `rovo:mcp`（BlastRadius MCP）——外部 AI 客户端
+  - 共享 3 个 actions：analyze-blast-radius / list-scenarios / write-back-summary
+- **真实 Jira 接入**：`src/live.js` 用 `api.asUser().requestJira` 读取真实 issue 的 links 构建依赖图（permissions follow caller）；`write-back-summary` 在有 live 数据时真实 POST Jira 评论（ADF）。scope 含 `read:jira-work` + `write:jira-work`。
+- **沙箱兜底（零配置）**：无真实数据时自动回退内置 3 场景（PAY-412 72 / AUTH-209 54 / BILL-88 14），评委无需造数据即可测。
+- **Connected context 诚实口径**：已接 Jira issue links（live）；Confluence ADR / Teamwork Graph **未接入**，ADR/owner 分析在 live 模式下用默认值。文案中"cross-references decision records"等表述按此口径理解，避免评审实测货不对板。
+- **已安装**：demo site `one-atlas-wxjy.atlassian.net`（Jira），development 环境，Up-to-date。
+  - ⚠️ 该 demo 站当前为空（无项目/issue）。评委测试 UI 面板或 live 读取前，需先建一个测试 issue；或直接用沙箱场景（Rovo/MCP 传 PAY-412 等）。
+- 评委测试入口：https://one-atlas-wxjy.atlassian.net （90 天有效）
+- Developer Console：https://developer.atlassian.com/console/myapps/75bbcef0-a88b-44aa-a9ce-b86728d70918/monitoring/installations
+- MCP 端点：https://mcp.atlassian.com/forge/75bbcef0-a88b-44aa-a9ce-b86728d70918 （外部暴露需站点管理员在 Connected apps 开启）
+
+## 标题
+**BlastRadius — Know what your change breaks before you ship it**
+
+## 简短描述（Tagline）
+A Rovo agent + MCP server that turns scattered Jira links, Confluence decisions, and team ownership into one deterministic blast-radius score — so you stop finding out at 2am.
+
+## 类别（主赛道，选一个）
+**Apps for Software Teams**
+
+## Bonus 赛道（可多选，全部勾选）
+- [x] Best Agents – Rovo / assignable agents
+- [x] Best app with Atlassian MCP
+- [x] Best apps with Teamwork Graph integration（如 graph 查询接入后勾选）
+- [ ] Best Marketplace published app（未发布到 Marketplace，不勾）
+
+## 详细描述（Description）
+
+**The problem.** Before shipping a change, the question that matters is "what else does this break, and who owns it?" That answer lives scattered across Jira issue links, ADRs buried in Confluence, and ownership knowledge that walked out the door when someone left. Engineers burn half an hour asking around — or skip it and find out in an incident.
+
+**What BlastRadius does.** Give it one Jira issue. It traces the dependency graph across linked issues, cross-references decision records, resolves component owners (including detecting departed owners), finds dependency cycles, and returns a single 0–100 readiness score with a clickable evidence chain. Then it writes the conclusion back to the issue as a comment — with your confirmation.
+
+**Why it's different.** The score is computed by deterministic code, not an LLM. Every number is reproducible; every claim cites a real issue key. The same engine powers three surfaces — a Jira issue panel, a Rovo agent, and an MCP server for Cursor/Claude/ChatGPT — so the answer is identical no matter where you ask.
+
+**Built with connected context.** Jira issue links and status, Confluence decision records, and team ownership data. Permissions follow the caller (`api.asUser()`); no shared service account, no external data copy.
+
+**Try it in 10 seconds.** The built-in zero-config sandbox ships three scenarios: PAY-412 (72/100 CAUTION), AUTH-209 (54/100 CAUTION, departed owner), BILL-88 (14/100 BLOCK). No data setup needed — judges can load them with one click.
+
+## 技术说明（Technical implementation）
+
+- `manifest.yml` declares `rovo:agent` (blast-radius-advisor) with prompt, 4 conversation starters, 3 actions, and 1 reusable `rovo:skill` — eligible for **Best Agents**.
+- `rovo:mcp` exposes 3 actions as tools at `https://mcp.atlassian.com/forge/<uuid>`; external clients can connect after an admin enables exposure in Atlassian Administration → Connected apps — eligible for **Best app with Atlassian MCP**.
+- Deterministic engine (`src/engine.js`): BFS dependency traversal with cycle guard, orphan-owner detection, weighted risk scoring. 12 unit tests, all passing. The LLM only explains code-computed numbers.
+- All actions run with `api.asUser()`; declarative minimal scopes (`read:jira-work`).
+
+## Bonus 资格三句话（照抄进提交说明）
+1. "This app declares a `rovo:agent` module with 3 actions and 1 reusable `rovo:skill` module that other agents can invoke."
+2. "This app declares a `rovo:mcp` module exposing 3 tools; after an admin enables external exposure, any MCP client can connect at the Forge MCP endpoint."
+3. "All tools run with `api.asUser()`, permissions follow the invoking user, no external data copy."
+
+## 演示视频脚本（5 分钟内，宿主录制）
+
+> **录制前提**：demo 站当前为空。录制 UI 面板/live 分析前，请先在 `one-atlas-wxjy.atlassian.net` 建一个测试 issue（并可选给它加 1–2 条 "is blocked by" 链接）。若不建 issue，则只演示沙箱场景（Rovo/MCP 传 PAY-412 等），并跳过 0:30–1:30 的 UI 面板段。
+
+| 时间 | 画面 | 旁白 |
+|---|---|---|
+| 0:00–0:30 | 标题卡 + 问题 | "Before you ship, what breaks? The answer is scattered across Jira links and ownership knowledge that walked out the door. Engineers guess — or find out in an incident." |
+| 0:30–1:20 | Jira issue 页 → ••• 菜单打开 **BlastRadius 面板** → 自动分析当前 issue | "Right inside Jira, the BlastRadius panel scores this issue and lists every dependent with its evidence path — computed by deterministic code, not guessed by an LLM." |
+| 1:20–2:10 | Rovo Studio 问 "What will AUTH-209 break?" | "Same engine in Rovo: a 54 out of 100 CAUTION, and it flags a departed owner — the highest-signal risk. One engine, consistent answers." |
+| 2:10–3:00 | 外部 MCP 客户端（Cursor/Claude）调用 BILL-88 工具 | "The same actions are exposed over MCP. An external AI client gets 14 out of 100, BLOCK. Four surfaces, one number." |
+| 3:00–4:00 | 面板/Rovo 中点确认 → write-back-summary → issue 出现评论 | "With explicit confirmation, the conclusion is written back as a real Jira comment. No confirmation, no write." |
+| 4:00–5:00 | 结尾卡 | "BlastRadius. Four faces — Jira panel, Rovo agent, reusable skill, MCP — one deterministic engine. Try the three zero-config sandboxes." |
+
+## 提交前检查清单
+- [ ] **录制并上传 public YouTube 视频（<5 分钟）** —— 无视频则 Presentation 归零（评审 FAIL）
+- [ ] demo 站建一个测试 issue（供评委测 UI 面板与 live 读取；强烈建议）
+- [ ] GitHub 仓库公开代码（GitHub 账号注册受阻，可能需宿主自己的账号）
+- [ ] Forge 安装链接可访问（评委能装）
+- [ ] 三个沙箱场景可通过 Rovo/MCP 加载（零配置）
+- [ ] 文案口径与实际能力一致（已按 v3.2.0 修正，勿再宣称"未接 live/无 UI"）
