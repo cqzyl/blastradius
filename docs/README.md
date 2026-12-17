@@ -1,7 +1,7 @@
 # 文档总索引 — BlastRadius
 
-> 按软件工程标准流程（SDLC）组织，共 25 份文档，覆盖立项 → 需求 → 设计 → 实现 → 测试 → 部署 → 交付 → 评审全程。
-> 期末状态（2026-12-17）：应用 v3.2.0 已部署，模拟评委第 2 轮 72/100 有条件通过。
+> 按软件工程标准流程（SDLC）组织，共 26 份文档，覆盖立项 → 需求 → 设计 → 实现 → 测试 → 部署 → 交付 → 评审全程。
+> 期末状态（2026-12-17）：应用 v3.10.0 已部署（live 路径真机 bug 已修），模拟评委第 2 轮 72/100 有条件通过（修订后约 74）。
 
 ## 01 立项（Charter）
 - `01-charter/PROJECT_CHARTER.md` — 项目章程：目标/范围/干系人/里程碑/BR-CHARTER-001
@@ -38,6 +38,7 @@
 - `07-delivery/KNOWN_LIMITATIONS.md` — 已知限制（诚实口径核心）
 - `07-delivery/DEVPOST_SUBMISSION.md` — **Devpost 提交文案 + 演示脚本（宿主导出）**
 - `07-delivery/DEMO_DATA_SETUP.md` — **demo 站测试数据集搭建方案（C2：live 面板 + sandbox 三场景分工）**
+- `07-delivery/VIDEO_RECORDING_PLAN.md` — **演示视频录制执行手册（C1：逐字口播稿 + 逐镜头截图核对点，录制唯一入口）**
 - `07-delivery/PROJECT_SUMMARY.md` — 项目总结报告
 
 ## 08 评审（Review）
@@ -49,6 +50,7 @@
 | 我想… | 看这个 |
 |---|---|
 | 提交作品 | `07-delivery/DEVPOST_SUBMISSION.md` |
+| 录演示视频（口播稿/核对点） | `07-delivery/VIDEO_RECORDING_PLAN.md`（照念照做，含红线与降级方案） |
 | 我要在 demo 站建测试数据 | `07-delivery/DEMO_DATA_SETUP.md`（照做即可，含分数对照表） |
 | 了解作品能力边界 | `07-delivery/KNOWN_LIMITATIONS.md` |
 | 宿主还需做什么 | `08-review/REVIEW_REPORT_ROUND2.md` §4 |

@@ -2,9 +2,10 @@
 
 > Codegeist 2026 提交材料。宿主在自己浏览器复制填写。截止 2026-12-22 12:00 PST。
 
-## ✅ 实际部署状态（2026-12-17 更新至 v3.2.0，提交前必读）
+## ✅ 实际部署状态（2026-12-17 更新至 v3.10.0，提交前必读）
 
-- **已部署**：blastradius-app **v3.2.0** → development 环境，真实 app.id `ari:cloud:ecosystem::app/75bbcef0-a88b-44aa-a9ce-b86728d70918`。lint 零问题，22 测试全过。
+- **已部署**：blastradius-app **v3.10.0** → development 环境，真实 app.id `ari:cloud:ecosystem::app/75bbcef0-a88b-44aa-a9ce-b86728d70918`。lint 零问题，22 测试全过。
+- **v3.10.0 关键修复**：live 路径真机 bug 已修（`route` 模板 + `asUser()` caller），ENGS-30 面板实测 **88/100 GO**，详见 `DEMO_DATA_SETUP.md` §6。
 - **四个入口（four faces, one engine）**：
   1. `jira:issuePanel`（BlastRadius 面板）——在 Jira issue 页一键分析，显示分值/证据/孤儿 owner/数据来源
   2. `rovo:agent`（BlastRadius Advisor）——Rovo 对话
@@ -15,7 +16,7 @@
 - **沙箱兜底（零配置）**：无真实数据时自动回退内置 3 场景（PAY-412 72 / AUTH-209 54 / BILL-88 14），评委无需造数据即可测。
 - **Connected context 诚实口径**：已接 Jira issue links（live）；Confluence ADR / Teamwork Graph **未接入**，ADR/owner 分析在 live 模式下用默认值。文案中"cross-references decision records"等表述按此口径理解，避免评审实测货不对板。
 - **已安装**：demo site `one-atlas-wxjy.atlassian.net`（Jira），development 环境，Up-to-date。
-  - ⚠️ 该 demo 站当前为空（无项目/issue）。评委测试 UI 面板或 live 读取前，需先建一个测试 issue；或直接用沙箱场景（Rovo/MCP 传 PAY-412 等）。
+  - ✅ demo 站已备好 live 测试数据：**ENGS-30**（2 条 is-blocked-by 链接 → ENGS-28/29），面板显示 88/100 GO + `Data source: live Jira issues`。评委可直接打开它测 UI 面板/live 读取；或用沙箱场景（Rovo/MCP 传 PAY-412 等）。
 - 评委测试入口：https://one-atlas-wxjy.atlassian.net （90 天有效）
 - Developer Console：https://developer.atlassian.com/console/myapps/75bbcef0-a88b-44aa-a9ce-b86728d70918/monitoring/installations
 - MCP 端点：https://mcp.atlassian.com/forge/75bbcef0-a88b-44aa-a9ce-b86728d70918 （外部暴露需站点管理员在 Connected apps 开启）
@@ -51,8 +52,8 @@ A Rovo agent + MCP server that turns scattered Jira links, Confluence decisions,
 
 - `manifest.yml` declares `rovo:agent` (blast-radius-advisor) with prompt, 4 conversation starters, 3 actions, and 1 reusable `rovo:skill` — eligible for **Best Agents**.
 - `rovo:mcp` exposes 3 actions as tools at `https://mcp.atlassian.com/forge/<uuid>`; external clients can connect after an admin enables exposure in Atlassian Administration → Connected apps — eligible for **Best app with Atlassian MCP**.
-- Deterministic engine (`src/engine.js`): BFS dependency traversal with cycle guard, orphan-owner detection, weighted risk scoring. 12 unit tests, all passing. The LLM only explains code-computed numbers.
-- All actions run with `api.asUser()`; declarative minimal scopes (`read:jira-work`).
+- Deterministic engine (`src/engine.js`): BFS dependency traversal with cycle guard, orphan-owner detection, weighted risk scoring. 22 unit tests, all passing. The LLM only explains code-computed numbers.
+- All actions run with `api.asUser()`; declarative minimal scopes (`read:jira-work` + `write:jira-work` for the confirmation-gated write-back).
 
 ## Bonus 资格三句话（照抄进提交说明）
 1. "This app declares a `rovo:agent` module with 3 actions and 1 reusable `rovo:skill` module that other agents can invoke."
@@ -79,8 +80,9 @@ A Rovo agent + MCP server that turns scattered Jira links, Confluence decisions,
 
 ## 提交前检查清单
 - [ ] **录制并上传 public YouTube 视频（<5 分钟）** —— 无视频则 Presentation 归零（评审 FAIL）
-- [ ] demo 站建一个测试 issue（供评委测 UI 面板与 live 读取；强烈建议）
+  - 逐字口播稿 / 逐镜头截图核对点见 **`docs/07-delivery/VIDEO_RECORDING_PLAN.md`**（录制唯一执行入口）
+- [x] demo 站 live 测试数据已备好（ENGS-30，2 条 is-blocked-by 链接，面板 88/100 GO）
 - [ ] GitHub 仓库公开代码（GitHub 账号注册受阻，可能需宿主自己的账号）
 - [ ] Forge 安装链接可访问（评委能装）
 - [ ] 三个沙箱场景可通过 Rovo/MCP 加载（零配置）
-- [ ] 文案口径与实际能力一致（已按 v3.2.0 修正，勿再宣称"未接 live/无 UI"）
+- [ ] 文案口径与实际能力一致（已按 v3.10.0 修正，勿再宣称"未接 live/无 UI"）
