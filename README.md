@@ -1,57 +1,86 @@
 # BlastRadius
 
 > Deterministic blast-radius analysis for Jira changes — **four faces (Jira panel / Rovo agent / Rovo skill / MCP), one engine**.
-> Codegeist 2026 参赛作品。开发主体：Abu；宿主：陈强。当前 v3.2.0，模拟评委第 2 轮 72/100 有条件通过。
+> Built for Atlassian Codegeist 2026 — Apps for Software Teams. Current release **v3.10.0**.
 
-## 一句话
-给一个 Jira 改动，用**确定性代码**算出"会波及谁/什么"（0–100 安全分 + 可点证据链）；同一引擎通过 Jira 面板、Rovo agent、Rovo skill、MCP 四种入口暴露，数字永远一致。
+## One line
 
-## 快速开始（评委）
-1. 站点：`https://one-atlas-wxjy.atlassian.net`（demo Jira，已安装 v3.2.0）
-2. **最直接**：打开任一 issue → ••• 菜单 → **BlastRadius** 面板，自动分析当前 issue
-3. 或 Rovo Studio 启用 **BlastRadius Advisor**，问："What will PAY-412 break?"
-4. 或 MCP 客户端连接 `https://mcp.atlassian.com/forge/75bbcef0-a88b-44aa-a9ce-b86728d70918`（需管理员开启外部暴露）
-5. 三个零配置沙箱：`PAY-412`(72/CAUTION)、`AUTH-209`(54/CAUTION)、`BILL-88`(14/BLOCK)，连字符/下划线/大小写均可
-   - ⚠️ demo 站初始为空；测 UI 面板或 live 读取前请先建一个测试 issue，或直接用沙箱场景
+Give BlastRadius one Jira change. Deterministic code computes what it breaks — a 0–100 safety score with a clickable evidence chain, including dependency cycles and departed/ownerless components. The same engine is exposed through four surfaces, so the number is identical everywhere. No LLM guessing.
 
-## 目录结构
-```
-blastradius-app/
-├── manifest.yml                 # 6 模块：jira:issuePanel + agent/skill/mcp + action + function
-├── src/
-│   ├── engine.js                # 纯函数内核：BFS/评分/owner/环路/证据链
-│   ├── index.js                 # 3 action handler（live-first + 沙箱回退）
-│   ├── live.js                  # 真实 Jira 接入（api.asUser）
-│   ├── frontend/main-ui-kit/    # UI 面板前端（JSX）
-│   └── resolvers/               # UI 面板 resolver
-├── demo/seed.js                 # 三沙箱数据集
-├── skills/blast-radius/SKILL.md
-├── test/{engine,handler}.test.js # 22 测试
-├── docs/                        # SDLC 全套 25 份文档 → docs/README.md
-├── CHANGELOG.md / CONTRIBUTING.md / LICENSE
-└── DEVPOST 提交材料见 docs/07-delivery/
-```
+## Demo video
 
-## 本地验收
+[![BlastRadius demo](https://i.ytimg.com/vi/ZJeJMbDWaq4/hqdefault.jpg)](https://youtu.be/ZJeJMbDWaq4)
+
+**BlastRadius — Know what your change breaks before you ship it** (1:59, public YouTube): https://youtu.be/ZJeJMbDWaq4
+
+## Try it (judges)
+
+1. Demo site: https://one-atlas-wxjy.atlassian.net (v3.10.0 installed, development)
+2. **Fastest path**: open **ENGS-30** → `···` menu → **BlastRadius** panel. It reads the issue's real Jira links and shows **88/100 GO**, two dependent issues (ENGS-28/29), and `Data source: live Jira issues`.
+3. Or open Rovo Studio → **BlastRadius Advisor** agent and ask a scenario question.
+4. Or connect an MCP client to `https://mcp.atlassian.com/forge/75bbcef0-a88b-44aa-a9ce-b86728d70918` (site admin must enable external exposure in Connected apps).
+5. **Zero-config built-in scenarios** (no data setup needed; hyphens/underscores/case-insensitive):
+   - `PAY-412` → 72 / CAUTION
+   - `AUTH-209` → 54 / CAUTION, flags a departed owner
+   - `BILL-88` → 14 / BLOCK (no decision record, three open bugs)
+
+> The built-in scenarios are fixed sample datasets (`demo/seed.js`) scored live by the real engine — clearly labelled as sandbox data, not presented as live Jira queries. Live mode reads actual issue links with `api.asUser()`.
+
+## Four faces, one engine
+
+| Surface | Module | What it does |
+|---|---|---|
+| Jira issue panel | `jira:issuePanel` | Analyse current issue in-place; score, evidence, owner gaps, data-source label |
+| Rovo agent | `rovo:agent` | Conversational blast-radius advisor over the same three actions |
+| Rovo skill | `rovo:skill` | Reusable skill other agents can invoke |
+| MCP server | `rovo:mcp` | Exposes the same actions as tools to Cursor / Claude / ChatGPT |
+
+Shared actions: `analyze-blast-radius`, `list-scenarios`, `write-back-summary`.
+
+## Architecture
+
+- **Deterministic core** — `src/engine.js` is a pure function: BFS dependency traversal with cycle guard, orphan/departed-owner detection, weighted risk scoring. No IO, no randomness, no LLM in the scoring path. The LLM only explains code-computed numbers.
+- **Live + sandbox** — `src/live.js` reads real Jira issue links via `api.asUser().requestJira`; falls back to zero-config sandbox when no live data. Every result carries a `source` field.
+- **Thin adapters** — handlers only fetch data → call the engine → shape the result. Identical logic across all four faces.
+- **Permissions** — all actions run as the invoking user (`api.asUser()`), no shared service account, no external data copy. Declarative minimal scopes: `read:jira-work` + `write:jira-work`.
+- **Gated write-back** — conclusions are written back to Jira as a real ADF comment only after explicit user confirmation; no confirmation, no write.
+
+## Local verification
+
 ```bash
 node --test test/*.test.js     # 22 tests, all passing
-# forge lint（需 token 环境变量）→ No issues found
+# forge lint                    # No issues found (requires token via env vars)
 ```
 
-## 架构要点
-- **确定性内核**：所有数字来自 `engine.js` 纯函数，无 IO/随机/LLM。LLM 只解释。
-- **四 faces 一引擎**：panel/agent/skill/mcp 共用 3 个 action → 同一 `analyze()`。
-- **live + 沙箱**：`api.asUser()` 读真实 Jira，失败自动回退零配置沙箱；返回值 `source` 标注来源。
-- **薄适配层**：handler 只做取数→调引擎→包结果。
+## Repo layout
 
-## 文档索引
-**完整索引见 [`docs/README.md`](docs/README.md)**（25 份，SDLC 全程）。核心：
-- 提交文案：`docs/07-delivery/DEVPOST_SUBMISSION.md`
-- 能力边界：`docs/07-delivery/KNOWN_LIMITATIONS.md`
-- 评审结论：`docs/08-review/REVIEW_REPORT_ROUND2.md`（72/100 有条件通过 + 宿主待办）
-- 部署：`docs/06-deployment/DEPLOY_RUNBOOK.md`
+```
+blastradius-app/
+├── manifest.yml                 # 6 modules: jira:issuePanel + agent/skill/mcp + action + function
+├── src/
+│   ├── engine.js                # pure scoring kernel: BFS / score / owner / cycles / evidence
+│   ├── index.js                 # 3 action handlers (live-first + sandbox fallback)
+│   ├── live.js                  # real Jira access via api.asUser()
+│   ├── frontend/main-ui-kit/    # issue panel UI (JSX)
+│   └── resolvers/               # UI panel resolver
+├── demo/seed.js                 # three zero-config sandbox datasets
+├── skills/blast-radius/SKILL.md
+├── test/{engine,handler}.test.js
+├── docs/                        # full SDLC docs → docs/README.md
+└── CHANGELOG.md · CONTRIBUTING.md · LICENSE
+```
 
-## 状态
-- ✅ v3.2.0 已部署 development + 安装 demo 站（Up-to-date）
-- ✅ 22 测试全过、forge lint 零问题、git 基线 `已提交`
-- ⏳ 提交前宿主待办：录制 YouTube 演示视频（C1）、demo 站建测试 issue（C2）
+## Docs
+
+Full index: [`docs/README.md`](docs/README.md) (26 documents, full SDLC). Key entries:
+- Submission copy: `docs/07-delivery/DEVPOST_SUBMISSION.md`
+- Known limitations: `docs/07-delivery/KNOWN_LIMITATIONS.md`
+- Review outcome: `docs/08-review/REVIEW_REPORT_ROUND2.md`
+- Deployment: `docs/06-deployment/DEPLOY_RUNBOOK.md`
+
+## Status
+
+- ✅ v3.10.0 deployed to development + installed on demo site (Up-to-date); live path verified on ENGS-30 (88/100 GO)
+- ✅ 22 tests passing, forge lint clean
+- ✅ Public demo video published (1:59, all-English)
+- ✅ Live test data set up on demo site (ENGS-30)
