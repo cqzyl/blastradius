@@ -6,6 +6,11 @@
 > 标题 `BlastRadius — Know what your change breaks before you ship it (Codegeist 2026)`，
 > 时长 1:59、全英文、含主持人照片。Devpost 的 Demo Video 字段填此 URL。
 
+> **评委入口复核（2026-12-18 11:14 实时）**：demo 站 ENGS-30 面板实测正常 —— `88/100 GO`、
+> 两条依赖 ENGS-28/29（depth 1）、`Data source: live Jira issues`、`Re-analyze` 全部可见。
+> app 已安装 Up-to-date，无需评委自行安装。Devpost 的 Reviewer notes / URL 字段填：
+> `https://one-atlas-wxjy.atlassian.net/browse/ENGS-30`（打开后点 issue 页的 **BlastRadius** 标签）。
+
 ## ✅ 实际部署状态（2026-12-17 更新至 v3.10.0，提交前必读）
 
 - **已部署**：blastradius-app **v3.10.0** → development 环境，真实 app.id `ari:cloud:ecosystem::app/75bbcef0-a88b-44aa-a9ce-b86728d70918`。lint 零问题，22 测试全过。
@@ -82,11 +87,12 @@ A Rovo agent + MCP server that turns scattered Jira links, Confluence decisions,
 | 3:00–4:00 | 面板/Rovo 中点确认 → write-back-summary → issue 出现评论 | "With explicit confirmation, the conclusion is written back as a real Jira comment. No confirmation, no write." |
 | 4:00–5:00 | 结尾卡 | "BlastRadius. Four faces — Jira panel, Rovo agent, reusable skill, MCP — one deterministic engine. Try the three zero-config sandboxes." |
 
-## 提交前检查清单
-- [ ] **录制并上传 public YouTube 视频（<5 分钟）** —— 无视频则 Presentation 归零（评审 FAIL）
-  - 逐字口播稿 / 逐镜头截图核对点见 **`docs/07-delivery/VIDEO_RECORDING_PLAN.md`**（录制唯一执行入口）
-- [x] demo 站 live 测试数据已备好（ENGS-30，2 条 is-blocked-by 链接，面板 88/100 GO）
-- [ ] GitHub 仓库公开代码（GitHub 账号注册受阻，可能需宿主自己的账号）
-- [ ] Forge 安装链接可访问（评委能装）
-- [ ] 三个沙箱场景可通过 Rovo/MCP 加载（零配置）
-- [ ] 文案口径与实际能力一致（已按 v3.10.0 修正，勿再宣称"未接 live/无 UI"）
+## 提交前检查清单（2026-12-18 更新）
+- [x] **public YouTube 视频已发布并验证 Public**：https://youtu.be/ZJeJMbDWaq4 （1:59 < 5min）
+  - 逐镜头截图核对点见 `docs/07-delivery/VIDEO_RECORDING_PLAN.md`
+- [x] demo 站 live 测试数据已备好（ENGS-30，2 条 is-blocked-by 链接，面板 88/100 GO，11:14 实时复核通过）
+- [x] 文案口径与实际能力一致（已按 v3.10.0 修正；README/CHANGELOG 已刷新；无真实凭据落盘）
+- [x] Bonus 只勾有证据的两项（Best Agents / Best MCP），已删无证据的 Teamwork Graph
+- [ ] **GitHub 仓库公开代码** —— 需宿主账号（Abu 的 GitHub 注册受阻）。代码已整理为可公开状态（README 英文化 + 无敏感信息 + video-build 已排除），宿主建 public repo 后 `git remote add origin` + `git push` 即可
+- [ ] **Devpost 表单填写** —— 需宿主登录，照本文件「标题/Tagline/类别/Bonus/Description」逐项填；Demo Video 填 YouTube URL，Reviewer notes 填 ENGS-30 链接
+- [ ] 三个沙箱场景可通过 Rovo/MCP 加载（零配置）—— Rovo agent 实测未命中 skill（见视频口径说明），MCP 端点需站点管理员开启外部暴露后可用；沙箱数据本身由引擎实时评分可复现
