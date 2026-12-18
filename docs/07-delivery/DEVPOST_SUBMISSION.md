@@ -1,5 +1,8 @@
 # BlastRadius — Devpost 提交文案
 
+> **✅ 已正式提交（2026-12-18 11:45）**：https://devpost.com/software/blastradius-know-what-your-change-breaks-before-you-ship
+> 页面确认 "Project submitted!"，截止前（2026-12-22 15:00 EST）仍可编辑。
+>
 > Codegeist 2026 提交材料。宿主在自己浏览器复制填写。截止 2026-12-22 12:00 PST。
 >
 > **演示视频已发布（2026-12-18，Public 已验证）**：https://youtu.be/ZJeJMbDWaq4
@@ -94,5 +97,5 @@ A Rovo agent + MCP server that turns scattered Jira links, Confluence decisions,
 - [x] 文案口径与实际能力一致（已按 v3.10.0 修正；README/CHANGELOG 已刷新；无真实凭据落盘）
 - [x] Bonus 只勾有证据的两项（Best Agents / Best MCP），已删无证据的 Teamwork Graph
 - [ ] **GitHub 仓库公开代码** —— 需宿主账号（Abu 的 GitHub 注册受阻）。代码已整理为可公开状态（README 英文化 + 无敏感信息 + video-build 已排除），宿主建 public repo 后 `git remote add origin` + `git push` 即可
-- [ ] **Devpost 表单填写** —— 需宿主登录，照本文件「标题/Tagline/类别/Bonus/Description」逐项填；Demo Video 填 YouTube URL，Reviewer notes 填 ENGS-30 链接
+- [x] **Devpost 表单填写并正式提交（2026-12-18 11:45）** —— 项目页 `https://devpost.com/software/blastradius-know-what-your-change-breaks-before-you-ship`，公开可读已验证；Bonus 该表单为单选，实选 Best Agents
 - [ ] 三个沙箱场景可通过 Rovo/MCP 加载（零配置）—— Rovo agent 实测未命中 skill（见视频口径说明），MCP 端点需站点管理员开启外部暴露后可用；沙箱数据本身由引擎实时评分可复现
