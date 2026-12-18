@@ -1,6 +1,10 @@
 # BlastRadius — Devpost 提交文案
 
 > Codegeist 2026 提交材料。宿主在自己浏览器复制填写。截止 2026-12-22 12:00 PST。
+>
+> **演示视频已发布（2026-12-18，Public 已验证）**：https://youtu.be/ZJeJMbDWaq4
+> 标题 `BlastRadius — Know what your change breaks before you ship it (Codegeist 2026)`，
+> 时长 1:59、全英文、含主持人照片。Devpost 的 Demo Video 字段填此 URL。
 
 ## ✅ 实际部署状态（2026-12-17 更新至 v3.10.0，提交前必读）
 
@@ -30,10 +34,10 @@ A Rovo agent + MCP server that turns scattered Jira links, Confluence decisions,
 ## 类别（主赛道，选一个）
 **Apps for Software Teams**
 
-## Bonus 赛道（可多选，全部勾选）
-- [x] Best Agents – Rovo / assignable agents
-- [x] Best app with Atlassian MCP
-- [x] Best apps with Teamwork Graph integration（如 graph 查询接入后勾选）
+## Bonus 赛道（只勾有真实证据的，避免货不对板）
+- [x] Best Agents – Rovo / assignable agents（有 `rovo:agent` 声明）
+- [x] Best app with Atlassian MCP（有 `rovo:mcp` 声明）
+- [ ] Best apps with Teamwork Graph integration —— **不勾**：Teamwork Graph 查询未接入（见上方诚实口径），勾了会被评委实测打脸
 - [ ] Best Marketplace published app（未发布到 Marketplace，不勾）
 
 ## 详细描述（Description）
